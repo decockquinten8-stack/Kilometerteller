@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="nl-BE"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kilometerteller</title>
+<meta name="apple-mobile-web-app-title" content="Kilometers">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#9b1b30"><meta name="robots" content="noindex">
+<style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(barlow-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(barlow-condensed-700.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#170b0e);--ink:light-dark(#1d1114,#f8edef);--soft:light-dark(#6b565b,#c3a7ad);--field:light-dark(#f7eef0,#2a161b);--line:light-dark(#e4d3d7,#46282f);--red:light-dark(#9b1b30,#e8637a);--onred:light-dark(#fff,#1d0a0e);--band:light-dark(#9b1b30,#6d1222)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+h1,h2,p{margin:0}h2{font:700 24px/1.1 "Barlow Condensed",Barlow,sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.in{max-width:560px;margin:auto;padding-inline:16px}.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+.soft{color:var(--soft);font-size:14px}section{padding-block:24px}section+section{border-top:1px solid var(--line)}
+.btn{width:100%;min-height:54px;border-radius:12px;background:var(--red);color:var(--onred);font-weight:600;font-size:18px}.btn:disabled{opacity:.5}
+.alt{background:var(--field);color:var(--ink);font-size:16px;min-height:48px}
+.f{width:100%;height:50px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--field);font-size:17px;-webkit-appearance:none;appearance:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--band);color:#fff;padding-top:env(safe-area-inset-top)}header .in{padding-block:18px 22px}
+h1{font:600 17px/1.2 Barlow,sans-serif}
+#odo{display:flex;gap:4px;margin-top:12px;padding:8px;border-radius:12px;background:#120a0c}
+#odo i{flex:1;height:clamp(58px,17vw,92px);overflow:hidden;border-radius:5px;font-style:normal;background:linear-gradient(#0c0708,#3b3033 50%,#0c0708);color:#fff}
+#odo i:last-child{background:linear-gradient(#c9b9bc,#fff 50%,#c9b9bc);color:#9b1b30}
+#odo b{display:block;transition:transform .7s cubic-bezier(.3,.9,.3,1)}
+#odo s{display:grid;place-items:center;text-decoration:none;height:clamp(58px,17vw,92px);font:700 clamp(44px,13vw,72px)/1 "Barlow Condensed",sans-serif}
+#wk{display:flex;justify-content:space-between;align-items:baseline;width:100%;padding:14px 0 0;text-align:left}#wk b{font-size:34px;line-height:1}
+#oud{width:100%;margin-top:10px;border-radius:10px;background:#fff;color:#7d1426;font-weight:600;padding:8px 12px}
+</style>
+<header><div class="in"><h1>Kilometerstand</h1><div id="odo" role="img" aria-label="Kilometerstand wordt geladen"></div>
+<button id="wk"><span>Deze week te betalen</span><b class="num" id="wkb">€ …</b></button>
+<button id="oud" hidden></button></div></header>
+<p class="in soft" id="msg" role="status" style="padding-top:14px" hidden></p>
+
+<style>
+.seg{display:flex;background:var(--field);border-radius:12px;padding:3px;margin:14px 0}.seg button{flex:1;border-radius:10px;font-weight:600;font-size:15px;color:var(--soft)}
+.seg [aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0003}
+.big{display:flex;align-items:baseline;gap:8px;border-bottom:3px solid var(--red)}
+.big input{flex:1;border:0;background:none;outline:0;padding:0;font-size:64px;line-height:1.1;height:76px}.big input::placeholder{color:var(--line)}
+.big span{font-size:24px;color:var(--soft)}#hint{min-height:24px;margin:8px 0 14px}
+.typ{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.typ button{min-height:68px;border:2px solid var(--line);border-radius:12px;padding:6px 2px;font-weight:600}.typ small{display:block;font-weight:500;color:var(--soft);font-size:13px}
+.typ [aria-pressed=true]{border-color:var(--red);background:var(--red);color:var(--onred)}.typ [aria-pressed=true] small{color:inherit}
+#fx{display:grid;gap:10px;margin:0 0 16px}#save+div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.r{display:flex;width:100%;gap:12px;align-items:center;text-align:left;padding:10px 0;border-bottom:1px solid var(--line)}.r span{flex:1;overflow-wrap:anywhere}.r small{display:block;color:var(--soft);font-size:14px}.r em{font-style:normal;text-align:right;font-size:21px;line-height:1.15}.r em small{font:500 14px Barlow,sans-serif}
+</style>
+<main class="in" id="v-rit">
+<section><h2 id="ft">Nieuwe rit</h2>
+<div class="seg" id="mode"><button data-v="km">Gereden km</button><button data-v="stand">Nieuwe stand</button></div>
+<label class="big num"><input id="km" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Aantal kilometer"><span>km</span></label>
+<p id="hint" class="soft" aria-live="polite"></p>
+<div class="typ" id="type"><button data-v="werk">Werk<small>betalen</small></button><button data-v="persoonlijk">Persoonlijk<small>betalen</small></button><button data-v="gezin">Gezin<small>gratis</small></button></div>
+<div class="seg" id="dag"><button data-v="0">Vandaag</button><button data-v="1">Gisteren</button><button data-v="x">Andere dag</button></div>
+<div id="fx"><input class="f" id="datum" type="date" aria-label="Datum van de rit" hidden><input class="f" id="nota" maxlength="80" autocomplete="off" placeholder="Notitie, bv. waarheen (hoeft niet)" aria-label="Notitie"></div>
+<button class="btn" id="save">Rit bewaren</button><div id="ed" hidden><button class="btn alt" id="cancel">Annuleren</button><button class="btn alt" id="del">Verwijderen</button></div></section>
+<section><h2>Laatste ritten</h2><div id="last"></div></section></main>
+
+<style>
+.nav{display:flex;align-items:center;justify-content:space-between}.nav button{width:48px;font-size:28px;border-radius:12px;background:var(--field)}.nav button:disabled{opacity:.3}.nav div{text-align:center}
+#tot{font-size:72px;line-height:1;margin-top:18px;color:var(--red)}#bars{display:grid;gap:10px;margin:18px 0}
+#bars div{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center}#bars u{height:16px;border-radius:4px;background:var(--red);min-width:2px}#bars .g u{background:var(--soft)}
+#acts{display:grid;gap:8px}
+</style>
+<main class="in" id="v-week" hidden>
+<section><div class="nav"><button id="prev" aria-label="Vorige week">‹</button><div><h2 id="wt"></h2><p class="soft" id="wd"></p></div><button id="next" aria-label="Volgende week">›</button></div>
+<p class="num" id="tot"></p><p id="stat"></p><div id="bars"></div>
+<div id="acts"><button class="btn" id="pay"></button><button class="btn alt" id="copy">Overzicht kopiëren voor je ouders</button></div></section>
+<section><h2>Ritten</h2><div id="wr"></div></section>
+<section><h2>Alle weken</h2><p class="soft" id="open"></p><div id="all"></div></section></main>
+
+<style>
+#srt .k{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px 0 16px;border-bottom:1px solid var(--line);align-items:baseline}#srt .k b{font-size:38px;line-height:1}#srt .k>small{color:var(--soft);font-size:14px}#srt .k>small+small{text-align:right}
+.st{display:flex;height:14px;border-radius:4px;overflow:hidden;background:var(--field);grid-column:1/-1;margin:6px 0}.st u{background:var(--c)}
+.werk{--c:var(--red)}.persoonlijk{--c:light-dark(#e59aa8,#9b3a4c)}.gezin{--c:light-dark(#5c4a4e,#c3a7ad)}
+#mnd>div{padding:14px 0;border-bottom:1px solid var(--line)}#mnd p{display:flex;justify-content:space-between;font-weight:600}#mnd ul{display:flex;flex-wrap:wrap;gap:2px 16px;margin:0;padding:0;list-style:none;font-size:14px}#mnd li::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--c);margin-right:6px}
+</style>
+<main class="in" id="v-soort" hidden>
+<section><h2>Kilometers per soort</h2><div class="seg" id="per"><button data-v="maand">Deze maand</button><button data-v="jaar">Dit jaar</button><button data-v="alles">Alles</button></div>
+<p class="soft" id="stot"></p><div id="srt"></div></section>
+<section><h2>Per maand</h2><div id="mnd"></div></section></main>
+
+<style>#v-auto p{margin:6px 0 12px}#v-auto .f{margin-bottom:10px}#v-auto label{font-weight:600}</style>
+<main class="in" id="v-auto" hidden>
+<section id="begin" hidden><h2>Beginnen</h2><p>Vul de huidige kilometerstand in. Had je al ritten in de Claude-versie, zet die dan onderaan terug.</p><label for="bs">Kilometerstand nu</label><input class="f" id="bs" inputmode="decimal" autocomplete="off"><button class="btn" id="bgo">Starten</button></section>
+<section><h2>Klopt de stand niet meer?</h2><p>Heeft iemand anders met de auto gereden, vul dan de stand van het dashboard in. Het verschil telt niet mee voor wat jij betaalt.</p>
+<label for="echt">Stand op het dashboard</label><input class="f" id="echt" inputmode="decimal" autocomplete="off"><button class="btn" id="fix">Stand bijwerken</button></section>
+<section><h2>Prijs per kilometer</h2><p>Een nieuwe prijs geldt voor ritten die je daarna ingeeft. Oude ritten houden hun prijs.</p>
+<label for="tarief">Euro per km</label><input class="f" id="tarief" inputmode="decimal" autocomplete="off"><button class="btn alt" id="rate">Prijs bewaren</button></section>
+<section><h2>Back-up</h2><p>Je ritten staan alleen op deze iPhone. Bewaar af en toe een back-up in Bestanden of iCloud.</p><p class="soft" id="bk"></p><button class="btn" id="exp">Back-up maken</button></section>
+<section><h2>Gegevens terugzetten</h2><p>Plak hier de gekopieerde gegevens uit de Claude-versie, of kies een back-up. Dit vervangt alles wat nu in de app staat.</p>
+<input class="f" id="plak" autocomplete="off" placeholder="Plak hier" aria-label="Gekopieerde gegevens"><button class="btn alt" id="imp">Geplakte gegevens terugzetten</button><input type="file" id="best" accept=".json,application/json,text/plain" hidden><button class="btn alt" id="kies" style="margin-top:8px">Back-upbestand kiezen</button></section></main>
+
+<style>
+nav{position:fixed;inset:auto 0 0;padding-bottom:env(safe-area-inset-bottom);background:var(--bg);border-top:1px solid var(--line);z-index:2}nav div{display:flex;max-width:560px;margin:auto}
+nav button{flex:1;min-height:60px;font-weight:600;color:var(--soft);border-top:3px solid transparent}nav [aria-current=page]{color:var(--red);border-color:var(--red)}
+#toast{position:fixed;inset:auto 16px calc(76px + env(safe-area-inset-bottom));max-width:528px;margin:auto;display:flex;align-items:center;gap:12px;padding:8px 16px;min-height:52px;border-radius:12px;background:var(--ink);color:var(--bg);z-index:3}#toast span{flex:1}#toast button{font-weight:600;text-decoration:underline}
+</style>
+<div id="toast" role="status" hidden><span></span><button id="undo">Ongedaan maken</button></div>
+<nav aria-label="Onderdelen"><div id="tabs"><button data-v="rit">Rit</button><button data-v="week">Weken</button><button data-v="soort">Soorten</button><button data-v="auto">Auto</button></div></nav>
+
+<script>
+{
+// Opslag op het toestel zelf, met dezelfde vorm als de database van de Claude-versie
+const KEY='km-data',L=new Set(),K={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>localStorage.setItem(k,v),dump:()=>JSON.parse(K.get(KEY)||'{}'),load:o=>{K.set(KEY,JSON.stringify(o));vuur()}};
+const vuur=()=>L.forEach(f=>f()),meta={fromCache:false},wis=(f)=>{const o=K.dump();f(o);K.load(o)};
+const snap=(o,p)=>({id:p.slice(p.lastIndexOf('/')+1),exists:p in o,data:()=>o[p],metadata:meta}),volg=g=>{L.add(g);g();return()=>L.delete(g)};
+const doc=p=>({set:async d=>wis(o=>{o[p]=d}),update:async d=>wis(o=>{o[p]={...o[p],...d}}),delete:async()=>wis(o=>{delete o[p]}),onSnapshot:f=>volg(()=>f(snap(K.dump(),p)))});
+const opslag={doc,collection:c=>({doc:()=>doc(c+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)),onSnapshot:f=>volg(()=>{const o=K.dump();f({docs:Object.keys(o).filter(k=>k.startsWith(c+'/')).map(k=>snap(o,k)),metadata:meta})})})};
+addEventListener('storage',e=>e.key===KEY&&vuur());navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const NAAM={werk:'Werk',persoonlijk:'Persoonlijk',gezin:'Gezin',correctie:'Stand bijgewerkt'};
+const nf=(n,a=0,b=1)=>Number(n).toLocaleString('nl-BE',{minimumFractionDigits:a,maximumFractionDigits:b});
+const eur=c=>(c<0?'-':'')+'€ '+nf(Math.abs(c)/100,2,2),r1=n=>Math.round(n*10)/10;
+const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const D=s=>{const[a,b,c]=String(s).split('-');return new Date(+a,b-1,+c)};
+const plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date()),mon=s=>plus(s,-((D(s).getDay()+6)%7));
+const weeknr=m=>{const t=D(plus(m,3)),j=new Date(t.getFullYear(),0,1);return 1+Math.floor(Math.round((t-j)/864e5)/7)};
+const kort=s=>D(s).toLocaleDateString('nl-BE',{day:'numeric',month:'short'}),dag=s=>D(s).toLocaleDateString('nl-BE',{weekday:'short',day:'numeric',month:'short'});
+const span=m=>kort(m)+' tot '+kort(plus(m,6));
+const cent=r=>r.type==='werk'||r.type==='persoonlijk'?Math.round(r.km*r.tarief*100+1e-6):0;
+const getal=(s,stand)=>{s=String(s).trim().replace(/\s/g,'');if(stand)s=s.replace(/\.(?=\d{3}(\D|$))/g,'');s=s.replace(',','.');return /^-?\d+(\.\d+)?$/.test(s)?r1(+s):NaN};
+let db=null,S=null,R=null,B=null,busy=false,undo=null,tt;
+const U={view:'rit',mode:'km',per:'maand',type:'',dag:'0',edit:'',week:'',km:'',nota:'',datum:''};
+const som=f=>{const k={werk:0,persoonlijk:0,gezin:0},g={werk:0,persoonlijk:0,gezin:0};for(const x of R)if(x.type in k&&f(x)){k[x.type]=r1(k[x.type]+x.km);g[x.type]+=cent(x)}return{k,g,t:r1(k.werk+k.persoonlijk+k.gezin)}};
+const maand=m=>D(m+'-01').toLocaleDateString('nl-BE',{month:'long',year:'numeric'});
+function soorten(){const nu=today(),pre={maand:nu.slice(0,7),jaar:nu.slice(0,4),alles:''}[U.per],x=som(r=>r.datum.startsWith(pre));press('per',U.per);
+ $('stot').textContent=(U.per==='maand'?maand(pre):U.per==='jaar'?pre:'Sinds je eerste rit')+': '+nf(x.t)+' km in totaal';
+ $('srt').innerHTML=Object.entries(x.k).map(([t,k])=>{const p=x.t?k/x.t*100:0;return`<div class="k ${t}"><span>${NAAM[t]}</span><b class="num">${nf(k)} km</b><div class="st"><u style="width:${p}%"></u></div><small>${nf(p,0,0)}% van je kilometers</small><small>${t==='gezin'?'gratis':eur(x.g[t])}</small></div>`}).join('');
+ const ms=[...new Set(R.filter(r=>r.type in x.k).map(r=>r.datum.slice(0,7)))].sort().reverse();
+ $('mnd').innerHTML=ms.map(m=>{const y=som(r=>r.datum.startsWith(m)),e=Object.entries(y.k);return`<div><p><span>${esc(maand(m))}</span><span>${nf(y.t)} km</span></p><div class="st">${e.map(([t,k])=>`<u class="${t}" style="width:${k/(y.t||1)*100}%"></u>`).join('')}</div><ul>${e.map(([t,k])=>`<li class="${t}">${NAAM[t]} ${nf(k)} km</li>`).join('')}</ul></div>`}).join('')||'<p class="soft" style="padding-top:8px">Nog geen ritten.</p>'}
+const stand=()=>S&&R?r1(S.start+R.reduce((a,r)=>a+r.km,0)):null;
+const week=m=>{const rs=R.filter(r=>mon(r.datum)===m),k={werk:0,persoonlijk:0,gezin:0};let c=0;for(const r of rs){if(r.type in k)k[r.type]=r1(k[r.type]+r.km);c+=cent(r)}const p=B[m]||0;return{rs,k,c,p,o:c-p}};
+const weken=()=>[...new Set([mon(today()),...R.map(r=>mon(r.datum)),...Object.keys(B)])].sort().reverse();
+const press=(id,v)=>{for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v)};
+
+$('odo').innerHTML=Array(7).fill('<i><b>'+[0,1,2,3,4,5,6,7,8,9].map(n=>`<s>${n}</s>`).join('')+'</b></i>').join('');
+const rij=r=>`<button class="r" data-id="${esc(r.id)}"><span>${NAAM[r.type]||'Rit'}<small>${esc(dag(r.datum))}${r.nota?' · '+esc(r.nota):''}</small></span><em class="num">${nf(r.km)} km<small>${r.type==='correctie'?'telt niet mee':r.type==='gezin'?'gratis':eur(cent(r))}</small></em></button>`;
+
+function toast(t,u){clearTimeout(tt);$('toast').firstChild.textContent=t;undo=u||null;$('undo').hidden=!u;$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,u?8000:4500)}
+function note(t){$('msg').textContent=t;$('msg').hidden=!t}
+async function doe(f){if(busy)return false;if(!db||!S||!R||!B){toast('Vul eerst je beginstand in bij Auto.');return false}
+ busy=true;form();const t=setTimeout(()=>toast('Trage verbinding. Laat de app nog even open.'),8000);
+ try{await f();return true}catch(e){toast(e?.code==='invalid_argument'?'Alleen de eigenaar kan hier iets wijzigen.':'Niet bewaard. De opslag van je iPhone is vol of geblokkeerd.');return false}
+ finally{clearTimeout(t);busy=false;draw()}}
+
+function invoer(){const old=U.edit&&R?R.find(r=>r.id===U.edit):null,st=stand(),v=getal(U.km,U.mode==='stand');
+ if(!U.km.trim()||st===null)return{old};if(isNaN(v))return{old,fout:'Dat is geen geldig getal.'};
+ const km=U.mode==='stand'?r1(v-st):v;
+ if(old?.type==='correctie')return{old,km};
+ if(km<=0)return{old,fout:U.mode==='stand'?'De nieuwe stand moet hoger zijn dan '+nf(st)+'.':'Vul meer dan 0 km in.'};
+ if(km>3000)return{old,fout:nf(km)+' km in één rit lijkt niet te kloppen.'};
+ return{old,km}}
+function form(){const i=invoer(),corr=i.old?.type==='correctie',st=stand();
+ press('mode',U.mode);press('type',U.type);press('dag',U.dag);
+ $('ft').textContent=corr?'Bijgewerkte stand wijzigen':U.edit?'Rit wijzigen':'Nieuwe rit';$('mode').hidden=!!U.edit;$('type').hidden=corr;$('ed').hidden=!U.edit;$('datum').hidden=U.dag!=='x';
+ $('km').placeholder=U.mode==='stand'&&st!==null?nf(st):'0';$('km').setAttribute('aria-label',U.mode==='stand'?'Nieuwe kilometerstand':'Aantal kilometer');
+ let h='';if(i.fout)h=i.fout;else if(i.km!==undefined&&!corr){const t=i.old?.tarief??S.tarief;h=(U.mode==='stand'?nf(i.km)+' km gereden':U.edit?nf(i.km)+' km':'Stand wordt '+nf(r1(st+i.km)))+(U.type?' · '+(U.type==='gezin'?'gratis':eur(cent({km:i.km,type:U.type,tarief:t}))):' · kies het soort rit')}
+ $('hint').textContent=h;$('save').textContent=busy?'Bewaren…':U.edit?'Wijziging bewaren':'Rit bewaren';
+ $('save').disabled=busy||i.km===undefined||!!i.fout||(!corr&&!U.type)||(U.dag==='x'&&!U.datum)}
+function draw(){
+ for(const v of['rit','week','soort','auto'])$('v-'+v).hidden=U.view!==v;for(const b of $('tabs').children)b.dataset.v===U.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+ $('begin').hidden=!!S;const lb=K.get('km-backup');$('bk').textContent='Laatste back-up: '+(lb?dag(lb):'nog geen');
+ form();const st=stand();if(st!==null){const d=String(Math.max(0,Math.round(st*10))).padStart(7,'0').slice(-7);[...$('odo').children].forEach((i,n)=>i.firstChild.style.transform=`translateY(-${d[n]*10}%)`);$('odo').setAttribute('aria-label',nf(st)+' kilometer');$('echt').placeholder=nf(st);$('tarief').placeholder=nf(S.tarief,2,3)}
+ if(!R||!B)return;
+ soorten();const nu=mon(today()),ws=weken(),oud=ws.filter(m=>m<nu&&week(m).o>0);
+ $('wkb').textContent=eur(week(nu).o);$('oud').hidden=!oud.length;
+ if(oud.length){const s=oud.reduce((a,m)=>a+week(m).o,0);$('oud').textContent=(oud.length>1?oud.length+' vorige weken':'Week '+weeknr(oud[0]))+' nog te betalen: '+eur(s);$('oud').dataset.w=oud[oud.length-1]}
+ const sort=(a,b)=>a.datum<b.datum?1:a.datum>b.datum?-1:(b.t||0)-(a.t||0),leeg=t=>`<p class="soft" style="padding-top:8px">${t}</p>`;
+ $('last').innerHTML=[...R].sort(sort).slice(0,6).map(rij).join('')||leeg('Nog geen ritten. Je eerste rit verschijnt hier; tik erop om hem te wijzigen.');
+ const m=U.week||nu,w=week(m),max=Math.max(1,...Object.values(w.k));
+ $('wt').textContent=m===nu?'Deze week':'Week '+weeknr(m);$('wd').textContent=span(m);$('next').disabled=m>=nu;$('prev').disabled=m<=ws[ws.length-1];
+ $('tot').textContent=eur(w.o);$('stat').textContent=w.o>0?(w.p?'nog te betalen, '+eur(w.p)+' is al betaald':'te betalen'):w.o<0?'te veel betaald: je betaalde '+eur(w.p)+' voor '+eur(w.c):w.p?'Alles betaald ('+eur(w.p)+')':'niets te betalen';
+ $('bars').innerHTML=Object.entries(w.k).map(([t,k])=>`<div class="${t==='gezin'?'g':''}"><span>${NAAM[t]}</span><u style="width:${k/max*100}%"></u><b class="num">${nf(k)} km · ${eur(w.rs.reduce((a,r)=>a+(r.type===t?cent(r):0),0))}</b></div>`).join('');
+ $('pay').hidden=!(w.o>0||w.p);$('pay').textContent=w.o>0?eur(w.o)+' betaald':'Betaling ongedaan maken';$('pay').classList.toggle('alt',w.o<=0);
+ $('wr').innerHTML=[...w.rs].sort(sort).map(rij).join('')||leeg('Geen ritten in deze week.');
+ const o=ws.reduce((a,x)=>a+Math.max(0,week(x).o),0);$('open').textContent=o?'In totaal nog te betalen: '+eur(o):'Alles is betaald.';
+ $('all').innerHTML=ws.map(x=>{const y=week(x);return`<button class="r" data-w="${esc(x)}"><span>Week ${weeknr(x)}<small>${esc(span(x))} ${D(plus(x,3)).getFullYear()}</small></span><em class="num">${eur(y.c)}<small>${y.o>0?(x===nu?'loopt nog':'open'):y.p?'betaald':'niets te betalen'}</small></em></button>`}).join('')}
+
+function reset(){Object.assign(U,{edit:'',km:'',nota:'',datum:'',type:'',dag:'0'});$('km').value=$('nota').value=$('datum').value=''}
+const ga=v=>{U.view=v;draw();scrollTo(0,0)};
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v){if(v==='week')U.week='';ga(v)}};
+$('per').onclick=e=>{const v=e.target.dataset.v;if(v&&R){U.per=v;soorten()}};
+$('wk').onclick=()=>{U.week='';ga('week')};$('oud').onclick=()=>{U.week=$('oud').dataset.w;ga('week')};
+for(const[id,k]of[['mode','mode'],['type','type'],['dag','dag']])$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;if(k==='mode'&&U.mode!==b.dataset.v){U.km=$('km').value=''}U[k]=b.dataset.v;if(k==='dag'&&U.dag==='x'&&!U.datum)U.datum=$('datum').value=plus(today(),-2);form()};
+for(const id of['km','nota','datum'])$(id).oninput=e=>{U[id]=e.target.value;form()};
+$('km').onkeydown=e=>{if(e.key==='Enter')$('km').blur()};
+$('save').onclick=async()=>{const i=invoer();if(i.km===undefined||i.fout)return;const o=i.old;
+ const r={km:i.km,type:o?.type==='correctie'?'correctie':U.type,datum:U.dag==='x'?U.datum:plus(today(),-U.dag),nota:U.nota.trim(),tarief:o?.tarief??S.tarief,t:o?.t??Date.now()};
+ const ref=o?db.doc('ritten/'+o.id):db.collection('ritten').doc();
+ if(await doe(()=>ref.set(r))){reset();draw();toast(o?'Wijziging bewaard.':nf(r.km)+' km bewaard, '+(cent(r)?eur(cent(r)):'gratis')+'.')}};
+$('cancel').onclick=()=>{reset();draw()};
+$('del').onclick=async()=>{const o=R.find(r=>r.id===U.edit);if(!o)return reset(),draw();const{id,...b}=o;if(await doe(()=>db.doc('ritten/'+id).delete())){reset();draw();toast('Verwijderd.',()=>db.doc('ritten/'+id).set(b))}};
+$('undo').onclick=async()=>{const f=undo;$('toast').hidden=true;if(f&&await doe(f))toast('Teruggezet.')};
+document.addEventListener('click',e=>{const b=e.target.closest('.r');if(!b)return;if(b.dataset.w){U.week=b.dataset.w;return ga('week')}
+ const r=R.find(x=>x.id===b.dataset.id);if(!r)return;Object.assign(U,{edit:r.id,mode:'km',type:r.type,dag:'x',datum:r.datum,nota:r.nota||'',km:String(r.km).replace('.',',')});for(const k of['km','nota','datum'])$(k).value=U[k];ga('rit');$('ft').scrollIntoView({block:'center'})});
+$('prev').onclick=()=>{U.week=plus(U.week||mon(today()),-7);draw()};$('next').onclick=()=>{U.week=plus(U.week||mon(today()),7);draw()};
+$('pay').onclick=async()=>{const m=U.week||mon(today()),w=week(m),ref=db.doc('betalingen/'+m);
+ if(w.o>0){const p=w.p;if(await doe(()=>ref.set({cent:w.c,op:Date.now()})))toast('Week '+weeknr(m)+' staat op betaald.',()=>p?ref.set({cent:p,op:Date.now()}):ref.delete())}
+ else if(await doe(()=>ref.delete()))toast('Betaling verwijderd.',()=>ref.set({cent:w.p,op:Date.now()}))};
+$('copy').onclick=async()=>{if(!R||!B)return;const m=U.week||mon(today()),w=week(m);
+ const t=['Kilometers week '+weeknr(m)+' ('+span(m)+')',...Object.entries(w.k).map(([k,v])=>NAAM[k]+': '+nf(v)+' km'+(k==='gezin'?' (gratis)':'')),'Te betalen: '+eur(w.c),...(w.p?['Al betaald: '+eur(w.p)]:[]),...(stand()!==null?['Kilometerstand nu: '+nf(stand())]:[])].join('\n');
+ try{await navigator.clipboard.writeText(t);toast('Gekopieerd. Plak het in een bericht.')}catch{toast('Kopiëren lukt hier niet.')}};
+$('fix').onclick=async()=>{const v=getal($('echt').value,true),st=stand();if(isNaN(v)||v<0)return toast('Vul de stand van het dashboard in.');if(st===null)return toast('Je gegevens zijn nog niet geladen.');const km=r1(v-st);if(!km)return toast('De stand klopt al.');
+ const ref=db.collection('ritten').doc();if(await doe(()=>ref.set({km,type:'correctie',datum:today(),nota:'',tarief:0,t:Date.now()}))){$('echt').value='';toast('Stand is nu '+nf(v)+'.',()=>ref.delete())}};
+$('rate').onclick=async()=>{const v=+$('tarief').value.trim().replace(',','.');if(!(v>0&&v<10))return toast('Vul een prijs in, bv. 0,25.');const p=S?.tarief;if(await doe(()=>db.doc('instellingen/auto').update({tarief:v}))){$('tarief').value='';toast('Nieuwe prijs: € '+nf(v,2,3)+' per km.',()=>db.doc('instellingen/auto').update({tarief:p}))}};
+const pak=()=>JSON.stringify({app:'kilometerteller',v:1,instellingen:{start:S.start,tarief:S.tarief},ritten:Object.fromEntries(R.map(({id,...r})=>[id,r])),betalingen:B});
+$('exp').onclick=async()=>{if(!S)return toast('Er is nog niets om te bewaren.');const f=new File([pak()],'kilometers-'+today()+'.json',{type:'application/json'});
+ try{if(navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}K.set('km-backup',today());draw();toast('Back-up gemaakt.')}catch(e){if(e.name!=='AbortError')toast('Back-up maken lukte niet.')}};
+function terug(t){let x;try{x=JSON.parse(t)}catch{}
+ const obj=o=>o&&typeof o==='object'&&!Array.isArray(o),dt=/^\d{4}-\d\d-\d\d$/;
+ if(!obj(x)||x.app!=='kilometerteller'||!obj(x.instellingen)||!obj(x.ritten)||!obj(x.betalingen)||!Number.isFinite(x.instellingen.start)||!(x.instellingen.tarief>0)||!Object.values(x.ritten).every(r=>obj(r)&&Number.isFinite(r.km)&&r.type in NAAM&&dt.test(r.datum)))return toast('Dit zijn geen geldige gegevens van de Kilometerteller.');
+ const oud=K.dump(),n={'instellingen/auto':x.instellingen};for(const k in x.ritten)n['ritten/'+k]=x.ritten[k];for(const k in x.betalingen)if(dt.test(k))n['betalingen/'+k]={cent:+x.betalingen[k]||0};
+ try{K.load(n)}catch{return toast('Niet bewaard: de opslag van je iPhone weigert.')}$('plak').value='';toast(Object.keys(x.ritten).length+' ritten teruggezet.',()=>K.load(oud))}
+$('imp').onclick=()=>terug($('plak').value);$('kies').onclick=()=>$('best').click();$('best').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)terug(await f.text())};
+$('bgo').onclick=()=>{const v=getal($('bs').value,true);if(isNaN(v)||v<0)return toast('Vul de kilometerstand in.');try{K.load({...K.dump(),'instellingen/auto':{start:v,tarief:.25}});$('bs').value='';toast('Klaar. De stand is '+nf(v)+'.');ga('rit')}catch{toast('Niet bewaard: de opslag van je iPhone weigert.')}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+
+function melding(){const ios=/iPhone|iPad/.test(navigator.userAgent),app=navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+ note(ios&&!app?'Zet de app eerst op je beginscherm: tik op de deelknop en kies "Zet op beginscherm". Open hem daarna daar, want ritten die je hier ingeeft gaan niet mee.':S?'':'Welkom. Vul bij Auto je kilometerstand in of zet je gegevens terug.')}
+async function start(d){Object.assign(U,d?.U||{});for(const k of['km','nota','datum'])$(k).value=U[k];draw();
+ const laat=setTimeout(()=>note('Je gegevens zijn nog niet bereikbaar. Controleer je internet.'),10000);
+ db=opslag;
+ if(!db){clearTimeout(laat);return note('Open deze pagina terwijl je ingelogd bent bij Claude. Dan verschijnen je ritten.')}
+ const vers={},ok=(k,s)=>{if(!s.metadata.fromCache)vers[k]=1;if(vers.s&&vers.r&&vers.b){clearTimeout(laat);melding()}draw()},fout=()=>{clearTimeout(laat);note('De verbinding met je gegevens is weg. Sluit de app en open hem opnieuw.')};
+ db.doc('instellingen/auto').onSnapshot(s=>{const x=s.data();S=x?{start:+x.start||0,tarief:+x.tarief||.25}:null;ok('s',s)},fout);
+ db.collection('ritten').onSnapshot(s=>{R=s.docs.map(q=>{const x=q.data();return{id:q.id,km:+x.km||0,type:x.type,datum:/^\d{4}-\d\d-\d\d$/.test(x.datum)?x.datum:today(),nota:x.nota||'',tarief:+x.tarief||0,t:+x.t||0}});ok('r',s)},fout);
+ db.collection('betalingen').onSnapshot(s=>{B=Object.fromEntries(s.docs.filter(q=>/^\d{4}-\d\d-\d\d$/.test(q.id)).map(q=>[q.id,+q.data().cent||0]));ok('b',s)},fout)}
+start({});
+}
+</script>
+</body></html>
